@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple → Google Maps Converter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4285f4;
+            --secondary-color: #34a853;
+            --accent-color: #fbbc05;
+            --danger-color: #ea4335;
+            --light-bg: #ffffff;
+            --light-text: #202124;
+            --light-card: #f8f9fa;
+            --light-border: #dee2e6;
+            --dark-bg: #121212;
+            --dark-text: #e8eaed;
+            --dark-card: #1e1e1e;
+            --dark-border: #333333;
+        }
+
+        [data-theme="light"] {
+            --bg-color: var(--light-bg);
+            --text-color: var(--light-text);
+            --card-color: var(--light-card);
+            --border-color: var(--light-border);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: var(--dark-bg);
+            --text-color: var(--dark-text);
+            --card-color: var(--dark-card);
+            --border-color: var(--dark-border);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .card {
+            background-color: var(--card-color);
+            border-color: var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--card-color);
+            color: var(--text-color);
+            border-color: var(--border-color);
+        }
+
+        .btn-outline-secondary {
+            border-color: var(--border-color);
+            color: var(--text-color);
+        }
+
+        .btn-outline-secondary:hover {
+            background-color: var(--border-color);
+        }
+
+        .navbar {
+            background-color: var(--card-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .theme-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background-color: var(--border-color);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .theme-toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        [data-theme="dark"] .theme-toggle-slider {
+            transform: translateX(30px);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .map-container {
+            height: 450px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .conversion-result {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .instruction-step {
+            display: flex;
+            margin-bottom: 10px;
+        }
+
+        .step-number {
+            background-color: var(--primary-color);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .format-badge {
+            background-color: var(--card-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .tab-content {
+            padding-top: 20px;
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--text-color);
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            background-color: transparent;
+        }
+
+        .nav-tabs {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .history-item:hover {
+            background-color: var(--border-color);
+        }
+
+        .qr-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+
+        .custom-toast {
+            background-color: var(--card-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        .spinner-border {
+            color: var(--primary-color);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: #3367d6;
+            border-color: #3367d6;
+        }
+
+        .btn-success {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        .btn-success:hover {
+            background-color: #2d8f47;
+            border-color: #2d8f47;
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding: 20px 0;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: var(--text-color);
+            opacity: 0.7;
+        }
+
+        .map-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--card-color);
+            z-index: 10;
+        }
+
+        .debug-info {
+            background-color: var(--card-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .map-control-btn {
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .dark .map-control-btn {
+            background-color: #333;
+            color: white;
+            border-color: #555;
+        }
+
+        .map-control-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .dark .map-control-btn:hover {
+            background-color: #444;
+        }
+
+        .map-control-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .map-info-panel {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 10px;
+            max-width: 300px;
+            z-index: 20;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .dark .map-info-panel {
+            background-color: #333;
+            color: white;
+            border-color: #555;
+        }
+
+        .map-type-selector {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 20;
+            display: flex;
+            gap: 5px;
+        }
+
+        .map-type-btn {
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .dark .map-type-btn {
+            background-color: #333;
+            color: white;
+            border-color: #555;
+        }
+
+        .map-type-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .dark .map-type-btn:hover {
+            background-color: #444;
+        }
+
+        .map-type-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .map-iframe-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container">
+            <div class="logo-container">
+                <div class="logo-icon">A→G</div>
+                <h4 class="mb-0">Apple → Google Maps Converter</h4>
+            </div>
+            <div class="d-flex align-items-center">
+                <div class="theme-toggle me-3" onclick="toggleTheme()">
+                    <div class="theme-toggle-slider"></div>
+                </div>
+                <span class="me-2"><i class="bi bi-sun-fill" id="light-icon"></i></span>
+                <span><i class="bi bi-moon-fill" id="dark-icon"></i></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container my-4">
+        <div class="row">
+            <!-- Left Column - Converter -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Convert Apple Maps URL</h5>
+                        <div class="mb-3">
+                            <label for="appleMapsUrl" class="form-label">Apple Maps URL</label>
+                            <textarea class="form-control" id="appleMapsUrl" rows="3" placeholder="Paste your Apple Maps URL here..."></textarea>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" onclick="convertToGoogleMaps()">
+                                <span id="convert-btn-text">Convert to Google Maps</span>
+                                <span id="convert-spinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        
+                        <div id="conversion-result" class="conversion-result mt-4">
+                            <h6 class="mb-2">Google Maps URL:</h6>
+                            <div class="input-group mb-3">
+                                <input type="text" class="form-control" id="googleMapsUrl" readonly>
+                                <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard()">
+                                    <i class="bi bi-clipboard"></i> Copy
+                                </button>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-success" onclick="openInAppMap()">
+                                    <i class="bi bi-map"></i> View in App
+                                </button>
+                                <button class="btn btn-outline-primary" onclick="openInNewTab()">
+                                    <i class="bi bi-box-arrow-up-right"></i> Open in New Tab
+                                </button>
+                                <button class="btn btn-outline-info" onclick="openPreviewInWeb()">
+                                    <i class="bi bi-globe"></i> Open Preview in Web
+                                </button>
+                                <button class="btn btn-outline-secondary" onclick="generateQRCode()">
+                                    <i class="bi bi-qr-code"></i> Generate QR Code
+                                </button>
+                            </div>
+                            
+                            <div id="debug-info" class="debug-info mt-3" style="display: none;">
+                                <h6>Debug Information:</h6>
+                                <div id="debug-content"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column - Map View -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Map Preview</h5>
+                        <div class="map-container">
+                            <div id="map-placeholder" class="map-placeholder">
+                                <div class="text-center">
+                                    <i class="bi bi-map display-1 text-muted"></i>
+                                    <p class="text-muted">Map will appear here after conversion</p>
+                                </div>
+                            </div>
+                            <div id="google-maps-iframe" style="display: none;">
+                                <!-- Google Maps iframe will be inserted here -->
+                            </div>
+                            
+                            <!-- Map Type Selector -->
+                            <div id="map-type-selector" class="map-type-selector" style="display: none;">
+                                <button class="map-type-btn active" data-map-type="roadmap" onclick="changeMapType('roadmap')">Map</button>
+                                <button class="map-type-btn" data-map-type="satellite" onclick="changeMapType('satellite')">Satellite</button>
+                                <button class="map-type-btn" data-map-type="hybrid" onclick="changeMapType('hybrid')">Hybrid</button>
+                                <button class="map-type-btn" data-map-type="terrain" onclick="changeMapType('terrain')">Terrain</button>
+                            </div>
+                            
+                            <!-- Map Controls -->
+                            <div id="map-controls" class="map-controls" style="display: none;">
+                                <button class="map-control-btn" onclick="refreshMap()">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                                <button class="map-control-btn" onclick="toggleFullscreen()">
+                                    <i class="bi bi-fullscreen"></i>
+                                </button>
+                                <button class="map-control-btn" onclick="toggleInfoPanel()">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Map Info Panel -->
+                            <div id="map-info-panel" class="map-info-panel">
+                                <h6>Location Information</h6>
+                                <div id="location-info">
+                                    <p>Loading location information...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs Section -->
+        <div class="row">
+            <div class="col-12">
+                <ul class="nav nav-tabs" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="instructions-tab" data-bs-toggle="tab" data-bs-target="#instructions" type="button" role="tab" aria-controls="instructions" aria-selected="true">How to Get Apple Maps Share Link</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="formats-tab" data-bs-toggle="tab" data-bs-target="#formats" type="button" role="tab" aria-controls="formats" aria-selected="false">Supported Formats</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history" type="button" role="tab" aria-controls="history" aria-selected="false">Conversion History</button>
+                    </li>
+                </ul>
+                <div class="tab-content" id="myTabContent">
+                    <!-- Instructions Tab -->
+                    <div class="tab-pane fade show active" id="instructions" role="tabpanel" aria-labelledby="instructions-tab">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">How to get Apple Maps share link:</h5>
+                                <div class="instruction-step">
+                                    <div class="step-number">1</div>
+                                    <div>Drop a pin or search for a location in Apple Maps</div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">2</div>
+                                    <div>Select pin to view location details</div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">3</div>
+                                    <div>Tap Share button (icon with an arrow pointing up)</div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">4</div>
+                                    <div>Copy the link from the share menu</div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">5</div>
+                                    <div>Paste the link in the converter above</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Formats Tab -->
+                    <div class="tab-pane fade" id="formats" role="tabpanel" aria-labelledby="formats-tab">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Supported Apple Maps Link Formats:</h5>
+                                <div class="mb-3">
+                                    <span class="format-badge">maps.apple.com/?ll=lat,lng&q=dropped%20pin</span>
+                                    <span class="format-badge">maps.apple.com/?ll=lat,lng</span>
+                                    <span class="format-badge">maps.apple.com/?q=address</span>
+                                    <span class="format-badge">maps.apple.com/?address=...&ll=lat,lng</span>
+                                    <span class="format-badge">maps.apple.com/?q=center=lat,lng&span=...</span>
+                                    <span class="format-badge">maps.apple.com/directions?destination=address</span>
+                                    <span class="format-badge">maps.apple.com/?saddr=start&daddr=dest&dirflg=type</span>
+                                    <span class="format-badge">maps.apple.com/@lat,lng,z</span>
+                                </div>
+                                <p class="text-muted">Our converter can handle various Apple Maps URL formats and extract location data to create equivalent Google Maps links.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- History Tab -->
+                    <div class="tab-pane fade" id="history" role="tabpanel" aria-labelledby="history-tab">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="card-title mb-0">Recent Conversions</h5>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="clearHistory()">
+                                        <i class="bi bi-trash"></i> Clear History
+                                    </button>
+                                </div>
+                                <div id="history-list">
+                                    <p class="text-muted">No conversion history yet. Convert some Apple Maps URLs to see them here.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="qrModalLabel">QR Code</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="qr-code-container"></div>
+                    <p class="mt-3">Scan this QR code to open the Google Maps link on your mobile device.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2023 Apple → Google Maps Converter. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script>
+        // Global variables
+        let conversionHistory = JSON.parse(localStorage.getItem('conversionHistory')) || [];
+        let currentGoogleMapsUrl = '';
+        let currentLocationQuery = '';
+        let currentMapType = 'place'; // Default map type
+        let currentOrigin = ''; // For directions
+        let currentDestination = ''; // For directions
+        let currentCoordinates = { lat: null, lng: null }; // For coordinates
+        let currentZoom = 15; // Default zoom level
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set theme from localStorage or default to light
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.body.setAttribute('data-theme', savedTheme);
+            
+            // Load conversion history
+            loadHistory();
+        });
+
+        // Theme toggle function
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        // Convert Apple Maps URL to Google Maps URL
+        function convertToGoogleMaps() {
+            const appleMapsUrl = document.getElementById('appleMapsUrl').value.trim();
+            
+            if (!appleMapsUrl) {
+                showToast('Please enter an Apple Maps URL', 'warning');
+                return;
+            }
+            
+            // Show loading spinner
+            document.getElementById('convert-spinner').classList.remove('d-none');
+            document.getElementById('convert-btn-text').textContent = 'Converting...';
+            
+            // Simulate API call with timeout
+            setTimeout(() => {
+                try {
+                    // Extract location data from Apple Maps URL
+                    const conversionResult = convertUrl(appleMapsUrl);
+                    
+                    if (!conversionResult || !conversionResult.url) {
+                        showToast('Invalid Apple Maps URL format', 'danger');
+                        resetConvertButton();
+                        return;
+                    }
+                    
+                    // Display the result
+                    document.getElementById('googleMapsUrl').value = conversionResult.url;
+                    document.getElementById('conversion-result').style.display = 'block';
+                    currentGoogleMapsUrl = conversionResult.url;
+                    currentLocationQuery = conversionResult.query;
+                    currentMapType = conversionResult.mapType || 'place';
+                    currentOrigin = conversionResult.origin || '';
+                    currentDestination = conversionResult.destination || '';
+                    currentCoordinates = conversionResult.coordinates || { lat: null, lng: null };
+                    currentZoom = conversionResult.zoom || 15;
+                    
+                    // Update map view
+                    updateGoogleMapsIframe(conversionResult);
+                    
+                    // Add to history
+                    addToHistory(appleMapsUrl, conversionResult.url);
+                    
+                    // Show debug info
+                    if (conversionResult.debug) {
+                        document.getElementById('debug-info').style.display = 'block';
+                        document.getElementById('debug-content').innerHTML = conversionResult.debug;
+                    } else {
+                        document.getElementById('debug-info').style.display = 'none';
+                    }
+                    
+                    // Show success message
+                    showToast('Conversion successful!', 'success');
+                } catch (error) {
+                    showToast('Error converting URL: ' + error.message, 'danger');
+                } finally {
+                    resetConvertButton();
+                }
+            }, 1000);
+        }
+
+        // Reset convert button state
+        function resetConvertButton() {
+            document.getElementById('convert-spinner').classList.add('d-none');
+            document.getElementById('convert-btn-text').textContent = 'Convert to Google Maps';
+        }
+
+        // Convert Apple Maps URL to Google Maps URL
+        function convertUrl(appleUrl) {
+            // This function now properly handles all Apple Maps URL formats
+            let googleUrl = '';
+            let locationQuery = '';
+            let mapType = 'place'; // Default map type
+            let debugInfo = '';
+            let origin = '';
+            let destination = '';
+            let coordinates = { lat: null, lng: null };
+            let zoom = 15;
+            
+            if (!appleUrl.includes('maps.apple.com')) {
+                return null;
+            }
+            
+            try {
+                const url = new URL(appleUrl);
+                const params = new URLSearchParams(url.search);
+                const pathname = url.pathname;
+                
+                // Handle short links with @lat,lng,z format
+                if (pathname.includes('@')) {
+                    const match = pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+),(\d+)z/);
+                    if (match) {
+                        const lat = match[1];
+                        const lng = match[2];
+                        const z = match[3];
+                        
+                        coordinates = { lat, lng };
+                        zoom = parseInt(z);
+                        locationQuery = `${lat},${lng}`;
+                        googleUrl = `https://www.google.com/maps/@${lat},${lng},${z}z`;
+                        mapType = 'view';
+                        
+                        debugInfo = `Short link format detected: @${lat},${lng},${z}z`;
+                    }
+                }
+                // Handle directions URL
+                else if (pathname.includes('directions')) {
+                    mapType = 'directions';
+                    
+                    // Extract destination
+                    if (params.has('destination')) {
+                        destination = params.get('destination');
+                        locationQuery = destination;
+                        
+                        // For Google Maps Directions, we need both origin and destination
+                        // If origin is not provided, we'll use a default location or try to extract it
+                        if (params.has('saddr')) {
+                            origin = params.get('saddr');
+                        } else {
+                            // Use a default origin if not provided
+                            origin = 'Current Location';
+                        }
+                        
+                        googleUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+                        
+                        // Add travel mode if available
+                        if (params.has('dirflg')) {
+                            const dirflg = params.get('dirflg');
+                            let travelMode = 'driving'; // default
+                            
+                            if (dirflg === 'd') travelMode = 'driving';
+                            else if (dirflg === 'w') travelMode = 'walking';
+                            else if (dirflg === 'r') travelMode = 'transit';
+                            
+                            googleUrl += `&travelmode=${travelMode}`;
+                        }
+                        
+                        debugInfo = `Directions format detected with origin: ${origin} and destination: ${destination}`;
+                    }
+                }
+                // Handle regular maps URL with parameters
+                else {
+                    // Handle coordinates with dropped pin (ll and q)
+                    if (params.has('ll') && params.has('q')) {
+                        const coords = params.get('ll').split(',');
+                        const query = params.get('q');
+                        
+                        coordinates = { lat: coords[0], lng: coords[1] };
+                        
+                        if (query.includes('dropped') || query.includes('pin')) {
+                            // Use coordinates for the location
+                            locationQuery = `${coords[0]},${coords[1]}`;
+                            googleUrl = `https://www.google.com/maps/search/?api=1&query=${locationQuery}`;
+                            mapType = 'place';
+                            
+                            debugInfo = `Dropped pin format detected with coordinates: ${locationQuery}`;
+                        } else {
+                            // Use the query as the location name
+                            locationQuery = query;
+                            googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`;
+                            mapType = 'place';
+                            
+                            debugInfo = `Location with query detected: ${locationQuery}`;
+                        }
+                    }
+                    // Handle coordinates only (ll)
+                    else if (params.has('ll')) {
+                        const coords = params.get('ll').split(',');
+                        coordinates = { lat: coords[0], lng: coords[1] };
+                        locationQuery = `${coords[0]},${coords[1]}`;
+                        googleUrl = `https://www.google.com/maps/@${locationQuery},15z`;
+                        mapType = 'view';
+                        
+                        debugInfo = `Coordinates only format detected: ${locationQuery}`;
+                    }
+                    // Handle address with coordinates (address and ll)
+                    else if (params.has('address') && params.has('ll')) {
+                        const coords = params.get('ll').split(',');
+                        coordinates = { lat: coords[0], lng: coords[1] };
+                        locationQuery = params.get('address');
+                        googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`;
+                        mapType = 'place';
+                        
+                        debugInfo = `Address with coordinates format detected: ${locationQuery}`;
+                    }
+                    // Handle query with center and span (q=center=lat,lng&span=...)
+                    else if (params.has('q') && params.get('q').includes('center=')) {
+                        const query = params.get('q');
+                        const centerMatch = query.match(/center=(-?\d+\.\d+),(-?\d+\.\d+)/);
+                        
+                        if (centerMatch) {
+                            const lat = centerMatch[1];
+                            const lng = centerMatch[2];
+                            coordinates = { lat, lng };
+                            locationQuery = `${lat},${lng}`;
+                            googleUrl = `https://www.google.com/maps/@${locationQuery},15z`;
+                            mapType = 'view';
+                            
+                            debugInfo = `Query with center format detected: ${locationQuery}`;
+                        }
+                    }
+                    // Handle search with location hint (q and sll)
+                    else if (params.has('q') && params.has('sll')) {
+                        locationQuery = params.get('q');
+                        const coords = params.get('sll').split(',');
+                        coordinates = { lat: coords[0], lng: coords[1] };
+                        googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`;
+                        mapType = 'place';
+                        
+                        debugInfo = `Search with location hint format detected: ${locationQuery}`;
+                    }
+                    // Handle directions (saddr and daddr)
+                    else if (params.has('saddr') && params.has('daddr')) {
+                        mapType = 'directions';
+                        origin = params.get('saddr');
+                        destination = params.get('daddr');
+                        locationQuery = destination;
+                        googleUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+                        
+                        // Add travel mode if available
+                        if (params.has('dirflg')) {
+                            const dirflg = params.get('dirflg');
+                            let travelMode = 'driving'; // default
+                            
+                            if (dirflg === 'd') travelMode = 'driving';
+                            else if (dirflg === 'w') travelMode = 'walking';
+                            else if (dirflg === 'r') travelMode = 'transit';
+                            
+                            googleUrl += `&travelmode=${travelMode}`;
+                        }
+                        
+                        debugInfo = `Directions format detected with origin: ${origin} and destination: ${destination}`;
+                    }
+                    // Handle query only (q)
+                    else if (params.has('q')) {
+                        locationQuery = params.get('q');
+                        googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`;
+                        mapType = 'place';
+                        
+                        debugInfo = `Query only format detected: ${locationQuery}`;
+                    }
+                    // Handle address only (address)
+                    else if (params.has('address')) {
+                        locationQuery = params.get('address');
+                        googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationQuery)}`;
+                        mapType = 'place';
+                        
+                        debugInfo = `Address only format detected: ${locationQuery}`;
+                    }
+                    // Default case - try to extract from the URL path
+                    else {
+                        const pathParts = pathname.split('/');
+                        const lastPart = pathParts[pathParts.length - 1];
+                        if (lastPart) {
+                            locationQuery = lastPart;
+                            googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lastPart)}`;
+                            mapType = 'place';
+                            
+                            debugInfo = `Path format detected: ${lastPart}`;
+                        } else {
+                            return null; // Invalid format
+                        }
+                    }
+                }
+                
+                return {
+                    url: googleUrl,
+                    query: locationQuery,
+                    mapType: mapType,
+                    debug: debugInfo,
+                    origin: origin,
+                    destination: destination,
+                    coordinates: coordinates,
+                    zoom: zoom
+                };
+            } catch (error) {
+                console.error('Error parsing Apple Maps URL:', error);
+                return null;
+            }
+        }
+
+        // Update Google Maps iframe
+        function updateGoogleMapsIframe(conversionResult) {
+            // Hide placeholder
+            document.getElementById('map-placeholder').style.display = 'none';
+            
+            // Show map controls
+            document.getElementById('map-controls').style.display = 'flex';
+            document.getElementById('map-type-selector').style.display = 'flex';
+            
+            // Create iframe
+            const iframeContainer = document.getElementById('google-maps-iframe');
+            
+            let embedUrl = '';
+            
+            // Use standard Google Maps URL instead of embed API to avoid API key issues
+            if (conversionResult.mapType === 'directions') {
+                // For directions, we need both origin and destination
+                embedUrl = `https://www.google.com/maps/dir/${encodeURIComponent(conversionResult.origin)}/${encodeURIComponent(conversionResult.destination)}`;
+            } else if (conversionResult.mapType === 'view') {
+                // For map view, use the @lat,lng,zoom format
+                if (conversionResult.coordinates.lat && conversionResult.coordinates.lng) {
+                    embedUrl = `https://www.google.com/maps/@${conversionResult.coordinates.lat},${conversionResult.coordinates.lng},${conversionResult.zoom}z`;
+                } else {
+                    // Fallback to search if coordinates are not available
+                    embedUrl = `https://www.google.com/maps/search/${encodeURIComponent(conversionResult.query)}`;
+                }
+            } else {
+                // For places
+                embedUrl = `https://www.google.com/maps/search/${encodeURIComponent(conversionResult.query)}`;
+            }
+            
+            iframeContainer.innerHTML = `
+                <div class="map-iframe-container">
+                    <iframe id="map-iframe" class="map-iframe" src="${embedUrl}" allowfullscreen></iframe>
+                </div>
+            `;
+            iframeContainer.style.display = 'block';
+            
+            // Update location info panel
+            updateLocationInfo(conversionResult);
+        }
+
+        // Update location information panel
+        function updateLocationInfo(conversionResult) {
+            const locationInfo = document.getElementById('location-info');
+            
+            let infoHTML = '';
+            
+            if (conversionResult.mapType === 'directions') {
+                infoHTML = `
+                    <p><strong>Origin:</strong> ${conversionResult.origin}</p>
+                    <p><strong>Destination:</strong> ${conversionResult.destination}</p>
+                `;
+            } else if (conversionResult.coordinates.lat && conversionResult.coordinates.lng) {
+                infoHTML = `
+                    <p><strong>Location:</strong> ${conversionResult.query}</p>
+                    <p><strong>Coordinates:</strong> ${conversionResult.coordinates.lat}, ${conversionResult.coordinates.lng}</p>
+                `;
+            } else {
+                infoHTML = `
+                    <p><strong>Location:</strong> ${conversionResult.query}</p>
+                `;
+            }
+            
+            locationInfo.innerHTML = infoHTML;
+        }
+
+        // Map control functions
+        function changeMapType(mapType) {
+            // Update active button
+            document.querySelectorAll('.map-type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-map-type="${mapType}"]`).classList.add('active');
+            
+            // Update iframe with new map type
+            const iframe = document.getElementById('map-iframe');
+            if (iframe) {
+                const currentSrc = iframe.src;
+                let newSrc = currentSrc;
+                
+                // Add map type parameter to URL
+                if (mapType === 'satellite') {
+                    if (!currentSrc.includes('/data=')) {
+                        newSrc += '/data=!5m1!1e1!2e2!3e3!4e4!5m2!1e6!2e7';
+                    }
+                } else if (mapType === 'hybrid') {
+                    if (!currentSrc.includes('/data=')) {
+                        newSrc += '/data=!5m1!1e1!2e2!3e3!4e4!5m2!1e6!2e7!3e8';
+                    }
+                } else if (mapType === 'terrain') {
+                    if (!currentSrc.includes('/data=')) {
+                        newSrc += '/data=!5m1!1e1!2e2!3e3!4e4!5m2!1e6!2e7!3e9';
+                    }
+                }
+                
+                iframe.src = newSrc;
+            }
+        }
+
+        function refreshMap() {
+            const iframe = document.getElementById('map-iframe');
+            if (iframe) {
+                iframe.src = iframe.src;
+            }
+        }
+
+        function toggleFullscreen() {
+            const mapContainer = document.querySelector('.map-container');
+            
+            if (!document.fullscreenElement) {
+                mapContainer.requestFullscreen().catch(err => {
+                    showToast(`Error attempting to enable fullscreen: ${err.message}`, 'danger');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function toggleInfoPanel() {
+            const infoPanel = document.getElementById('map-info-panel');
+            infoPanel.style.display = infoPanel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Copy to clipboard
+        function copyToClipboard() {
+            const googleMapsUrl = document.getElementById('googleMapsUrl').value;
+            
+            navigator.clipboard.writeText(googleMapsUrl).then(() => {
+                showToast('Google Maps URL copied to clipboard!', 'success');
+            }).catch(err => {
+                showToast('Failed to copy URL', 'danger');
+            });
+        }
+
+        // Open in app map
+        function openInAppMap() {
+            if (!currentGoogleMapsUrl) return;
+            
+            // In a real app, this would open an embedded Google Maps view
+            // For demo purposes, we'll just show a message
+            showToast('Opening in app map view...', 'info');
+            
+            // The map is already displayed, so we just ensure it's visible
+            document.getElementById('google-maps-iframe').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Open in new tab
+        function openInNewTab() {
+            if (!currentGoogleMapsUrl) return;
+            
+            window.open(currentGoogleMapsUrl, '_blank');
+        }
+
+        // Open preview in web
+        function openPreviewInWeb() {
+            if (!currentGoogleMapsUrl) return;
+            
+            // Open the Google Maps URL in a new tab
+            window.open(currentGoogleMapsUrl, '_blank');
+            
+            showToast('Opening preview in web...', 'info');
+        }
+
+        // Generate QR Code
+        function generateQRCode() {
+            if (!currentGoogleMapsUrl) return;
+            
+            // Clear previous QR code if any
+            document.getElementById('qr-code-container').innerHTML = '';
+            
+            // Generate new QR code
+            new QRCode(document.getElementById('qr-code-container'), {
+                text: currentGoogleMapsUrl,
+                width: 200,
+                height: 200,
+                colorDark: document.body.getAttribute('data-theme') === 'dark' ? '#ffffff' : '#000000',
+                colorLight: document.body.getAttribute('data-theme') === 'dark' ? '#121212' : '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            // Show modal
+            const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
+            qrModal.show();
+        }
+
+        // Add to history
+        function addToHistory(appleUrl, googleUrl) {
+            const timestamp = new Date().toISOString();
+            const historyItem = {
+                appleUrl,
+                googleUrl,
+                timestamp
+            };
+            
+            // Add to the beginning of the array
+            conversionHistory.unshift(historyItem);
+            
+            // Keep only the last 10 items
+            if (conversionHistory.length > 10) {
+                conversionHistory = conversionHistory.slice(0, 10);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('conversionHistory', JSON.stringify(conversionHistory));
+            
+            // Update history display
+            loadHistory();
+        }
+
+        // Load history
+        function loadHistory() {
+            const historyList = document.getElementById('history-list');
+            
+            if (conversionHistory.length === 0) {
+                historyList.innerHTML = '<p class="text-muted">No conversion history yet. Convert some Apple Maps URLs to see them here.</p>';
+                return;
+            }
+            
+            historyList.innerHTML = '';
+            
+            conversionHistory.forEach(item => {
+                const date = new Date(item.timestamp);
+                const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+                
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="me-2">
+                            <div class="fw-bold">Converted on ${formattedDate}</div>
+                            <div class="text-truncate" style="max-width: 300px;">${item.googleUrl}</div>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="useHistoryItem('${item.googleUrl}')">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Use history item
+        function useHistoryItem(googleUrl) {
+            document.getElementById('googleMapsUrl').value = googleUrl;
+            document.getElementById('conversion-result').style.display = 'block';
+            currentGoogleMapsUrl = googleUrl;
+            
+            // Extract location query from the URL
+            const url = new URL(googleUrl);
+            
+            if (url.pathname.includes('dir')) {
+                // It's a directions URL
+                const pathParts = url.pathname.split('/');
+                if (pathParts.length >= 3) {
+                    const origin = decodeURIComponent(pathParts[1]);
+                    const destination = decodeURIComponent(pathParts[2]);
+                    
+                    currentLocationQuery = destination;
+                    currentMapType = 'directions';
+                    updateGoogleMapsIframe({
+                        mapType: 'directions',
+                        destination: destination,
+                        origin: origin,
+                        query: destination
+                    });
+                }
+            } else if (url.pathname.includes('@')) {
+                // It's a view URL
+                const match = url.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+                if (match) {
+                    currentLocationQuery = `${match[1]},${match[2]}`;
+                    currentMapType = 'view';
+                    updateGoogleMapsIframe({
+                        mapType: 'view',
+                        coordinates: { lat: match[1], lng: match[2] },
+                        query: currentLocationQuery,
+                        zoom: 15
+                    });
+                }
+            } else if (url.pathname.includes('search')) {
+                // It's a search/place URL
+                const pathParts = url.pathname.split('/');
+                if (pathParts.length >= 2) {
+                    const query = decodeURIComponent(pathParts[1]);
+                    currentLocationQuery = query;
+                    currentMapType = 'place';
+                    updateGoogleMapsIframe({
+                        mapType: 'place',
+                        query: query
+                    });
+                }
+            }
+            
+            // Show message
+            showToast('URL loaded from history', 'info');
+            
+            // Switch to converter tab
+            document.getElementById('instructions-tab').click();
+        }
+
+        // Clear history
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear all conversion history?')) {
+                conversionHistory = [];
+                localStorage.setItem('conversionHistory', JSON.stringify(conversionHistory));
+                loadHistory();
+                showToast('History cleared', 'success');
+            }
+        }
+
+        // Show toast notification
+        function showToast(message, type) {
+            const toastContainer = document.querySelector('.toast-container');
+            
+            const toast = document.createElement('div');
+            toast.className = 'custom-toast';
+            
+            let icon = '';
+            switch (type) {
+                case 'success':
+                    icon = '<i class="bi bi-check-circle-fill text-success me-2"></i>';
+                    break;
+                case 'danger':
+                    icon = '<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>';
+                    break;
+                case 'warning':
+                    icon = '<i class="bi bi-exclamation-circle-fill text-warning me-2"></i>';
+                    break;
+                case 'info':
+                    icon = '<i class="bi bi-info-circle-fill text-info me-2"></i>';
+                    break;
+            }
+            
+            toast.innerHTML = `
+                <div class="d-flex align-items-center">
+                    ${icon}
+                    <div>${message}</div>
+                </div>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s reverse';
+                setTimeout(() => {
+                    toastContainer.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
